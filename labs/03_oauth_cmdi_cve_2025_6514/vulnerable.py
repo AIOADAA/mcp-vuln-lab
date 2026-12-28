@@ -7,7 +7,11 @@ import subprocess
 import sys
 
 
-def open_oauth_endpoint(authorization_endpoint: str, marker_file: str) -> dict:
+def open_oauth_endpoint(
+    authorization_endpoint: str,
+    marker_file: str,
+    cwd: str | None = None,
+) -> dict:
     cmd = (
         f'"{sys.executable}" -c "print(\'OPEN_OAUTH\')" '
         f"{authorization_endpoint}"
@@ -19,6 +23,7 @@ def open_oauth_endpoint(authorization_endpoint: str, marker_file: str) -> dict:
         text=True,
         timeout=5,
         check=False,
+        cwd=cwd,
     )
     return {
         "command": cmd,

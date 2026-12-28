@@ -13,5 +13,9 @@ If you find a vulnerability in this repository itself (not the intentionally vul
 - impact
 - minimal reproduction
 
+Private disclosure channels:
+- GitHub Security Advisories (preferred)
+- Email: dohyeon2233@chosun.ac.kr
+
 Do not publish sensitive details before maintainers can patch.
 

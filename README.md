@@ -9,8 +9,9 @@ MCP 보안 취약점 학습용 랩 저장소입니다.
 This is an interactive, defensive MCP security lab with vulnerable-vs-patched sandboxes.
 
 ## 안전 원칙 / Safety
-- 모든 PoC는 `tempfile.TemporaryDirectory()` 내부에서만 동작
-- 네트워크는 `127.0.0.1` 루프백 + 에페메럴 포트(`port=0`)만 사용
+- 파일 기반 랩(01–03)은 `tempfile.TemporaryDirectory()` 내부에서만 동작
+- 네트워크 랩(04)은 `127.0.0.1` 루프백 + 에페메럴 포트(`port=0`)만 사용
+- 랩(05)은 인메모리 도구 스키마 시뮬레이션으로 동작
 - 외부 네트워크 요청 없음
 - 파괴적 페이로드 없음
 - Python 3.12 표준 라이브러리만 사용
@@ -27,11 +28,11 @@ python -m unittest discover -s tests -v
 
 | Lab | CVE / Theme | `mcp-soc-detection-rules` 매핑 | Defense 매핑 |
 |---|---|---|---|
-| 01 | CVE-2025-53110 (Path prefix collision) | `MCP-PATH-PREFIX-COLLISION` | `skill-audit-guard` + `mcp-runtime-guard` |
-| 02 | CVE-2025-53109 (Symlink escape) | `MCP-SYMLINK-CONTAINMENT-BYPASS` | `skill-audit-guard` + `mcp-runtime-guard` |
-| 03 | CVE-2025-6514 (OAuth command injection) | `MCP-OAUTH-CMDI-SHELL` | `skill-audit-guard` + `mcp-runtime-guard` |
-| 04 | CVE-2025-49596 (Unauthenticated proxy dispatch) | `MCP-UNAUTH-PROXY-DISPATCH` | `mcp-runtime-guard` |
-| 05 | Tool rug-pull poisoning | `MCP-TOOL-SCHEMA-DRIFT` | `mcp-runtime-guard` + schema pinning |
+| 01 | CVE-2025-53110 (Path prefix collision) | `cve_2025_53109_53110_filesystem_escape.yml`, `cve_2025_53109_mcp_symlink_escape.yar` | `skill-audit-guard` + `mcp-runtime-guard` |
+| 02 | CVE-2025-53109 (Symlink escape) | `cve_2025_53109_53110_filesystem_escape.yml`, `cve_2025_53109_mcp_symlink_escape.yar` | `skill-audit-guard` + `mcp-runtime-guard` |
+| 03 | CVE-2025-6514 (OAuth command injection) | `cve_2025_6514_mcp_remote_cmdi.yml`, `cve_2025_6514_mcp_remote_oauth.yar` | `skill-audit-guard` + `mcp-runtime-guard` |
+| 04 | CVE-2025-49596 (Unauthenticated proxy dispatch) | `cve_2025_49596_mcp_inspector_rce.yml` | `mcp-runtime-guard` |
+| 05 | Tool rug-pull poisoning | (standalone Sigma 없음) | `mcp-runtime-guard` SHA-256 tool-schema pinning |
 
 ## Repository Layout
 ```text

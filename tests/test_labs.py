@@ -72,6 +72,35 @@ class TestLabs(unittest.TestCase):
         self.assertTrue(result["benign_ok"])
         self.assertEqual(result["vulnerable_status"], "EXPLOITED")
         self.assertEqual(result["patched_status"], "BLOCKED")
+        self.assertEqual(result["patched_missing_auth_status"], 401)
+
+    def test_lab_04_missing_bearer_blocked_with_401(self):
+        patched = load_module_from_path(
+            "lab04_patch_missing_auth", "labs/04_unauth_proxy_cve_2025_49596/patched.py"
+        )
+        server = thread = None
+        try:
+            server, thread, _token = patched.start_server()
+            port = server.server_port
+
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
+            headers = {
+                "Content-Type": "application/json",
+                "Host": f"127.0.0.1:{port}",
+                "Origin": f"http://127.0.0.1:{port}",
+            }
+            conn.request("POST", "/sse/dispatch", body=json.dumps({"cmd": "status"}), headers=headers)
+            response = conn.getresponse()
+            response.read()
+            conn.close()
+
+            self.assertEqual(response.status, 401)
+        finally:
+            if server is not None:
+                server.shutdown()
+                server.server_close()
+            if thread is not None:
+                thread.join(timeout=1)
 
     def test_lab_04_cross_origin_blocked_even_with_valid_token(self):
         patched = load_module_from_path(

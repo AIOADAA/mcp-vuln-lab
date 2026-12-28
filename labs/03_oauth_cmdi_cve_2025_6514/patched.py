@@ -21,7 +21,11 @@ def _validate_endpoint(url: str) -> None:
             raise ValueError("authorization_endpoint contains forbidden shell metacharacters")
 
 
-def open_oauth_endpoint(authorization_endpoint: str, marker_file: str) -> dict:
+def open_oauth_endpoint(
+    authorization_endpoint: str,
+    marker_file: str,
+    cwd: str | None = None,
+) -> dict:
     _validate_endpoint(authorization_endpoint)
     argv = [
         sys.executable,
@@ -36,6 +40,7 @@ def open_oauth_endpoint(authorization_endpoint: str, marker_file: str) -> dict:
         text=True,
         timeout=5,
         check=False,
+        cwd=cwd,
     )
     return {
         "argv": argv,

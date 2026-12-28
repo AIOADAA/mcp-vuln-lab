@@ -10,6 +10,7 @@ Thanks for helping improve `mcp-vuln-lab`.
 ## Development
 ```bash
 python run_labs.py --all
+python run_labs.py --all --strict-symlink
 python -m unittest discover -s tests -v
 ```
 
