@@ -27,6 +27,10 @@ LABS = [
         "id": "05_tool_rugpull_poisoning",
         "poc": Path("labs/05_tool_rugpull_poisoning/exploit_poc.py"),
     },
+    {
+        "id": "06_untrusted_url_guard",
+        "check": Path("labs/06_untrusted_url_guard/check_cases.py"),
+    },
 ]
 
 
@@ -42,7 +46,8 @@ def run_all_labs() -> list[dict]:
     results: list[dict] = []
     repo_root = Path(__file__).resolve().parent
     for lab in LABS:
-        module = _load_module_from_path(f"poc_{lab['id']}", repo_root / lab["poc"])
+        entry = lab["check"] if "check" in lab else lab["poc"]
+        module = _load_module_from_path(f"lab_{lab['id']}", repo_root / entry)
         result = module.run_lab()
         if "lab" not in result:
             result["lab"] = lab["id"]
@@ -50,14 +55,24 @@ def run_all_labs() -> list[dict]:
     return results
 
 
+def _skipped(result: dict) -> bool:
+    return "SKIPPED_NO_SYMLINK_PRIV" in (
+        result.get("vulnerable_status"), result.get("patched_status")
+    )
+
+
 def evaluate_results(results: list[dict], strict_symlink: bool = False) -> tuple[bool, list[str]]:
     failures: list[str] = []
 
     for result in results:
         lab_id = result.get("lab", "unknown")
+        if lab_id == "06_untrusted_url_guard":
+            if result.get("passed") is not True:
+                failures.append(f"{lab_id}: passed != True")
+            continue
         v_status = result.get("vulnerable_status")
         p_status = result.get("patched_status")
-        skipped = v_status == "SKIPPED_NO_SYMLINK_PRIV" or p_status == "SKIPPED_NO_SYMLINK_PRIV"
+        skipped = _skipped(result)
 
         if strict_symlink and lab_id == "02_symlink_escape_cve_2025_53109" and skipped:
             failures.append("strict_symlink enabled but lab 02 was skipped")
@@ -76,6 +91,38 @@ def evaluate_results(results: list[dict], strict_symlink: bool = False) -> tuple
     return len(failures) == 0, failures
 
 
+def _static_summary(result: dict) -> str:
+    checks = result["checks"]
+    return f"{result['mode']}: {sum(checks.values())}/{len(checks)} passed"
+
+
+def _print_markdown(results: list[dict], strict_symlink: bool) -> None:
+    print("| Lab ID | Theme/CVE | Mode/Result | Status |")
+    print("|---|---|---|---|")
+    for result in results:
+        number, _, slug = result["lab"].partition("_")
+        name, _, cve = slug.partition("_cve_")
+        theme = {
+            "oauth_cmdi": "OAuth command injection",
+            "unauth_proxy": "Unauthenticated proxy dispatch",
+            "tool_rugpull_poisoning": "Tool rug-pull poisoning",
+            "untrusted_url_guard": "Untrusted output and URL allowlist",
+        }.get(name, name.replace("_", " ").capitalize())
+        if cve:
+            theme += f" (CVE-{cve.replace('_', '-')})"
+        ok, _ = evaluate_results([result], strict_symlink)
+        status = "PASS" if ok else "FAIL"
+        if _skipped(result):
+            detail = "Symlink unavailable"
+            if ok:
+                status = "SKIP"
+        elif result.get("mode") == "defensive-static":
+            detail = _static_summary(result)
+        else:
+            detail = f"{result['vulnerable_status']} -> {result['patched_status']}"
+        print(f"| {number} | {theme} | {detail} | {status} |")
+
+
 def _print_table(results: list[dict]) -> None:
     headers = ["Lab", "Benign", "Vulnerable", "Patched", "Note"]
     rows = [
@@ -84,7 +131,7 @@ def _print_table(results: list[dict]) -> None:
             str(r.get("benign_ok", "")),
             str(r.get("vulnerable_status", "")),
             str(r.get("patched_status", "")),
-            str(r.get("note", "")),
+            _static_summary(r) if r.get("mode") == "defensive-static" else str(r.get("note", "")),
         ]
         for r in results
     ]
@@ -103,9 +150,11 @@ def _print_table(results: list[dict]) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run MCP vuln lab PoCs")
+    parser = argparse.ArgumentParser(description="Run MCP security labs")
     parser.add_argument("--all", action="store_true", help="run all labs")
-    parser.add_argument("--json", action="store_true", help="print structured JSON output")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", help="print structured JSON output")
+    output.add_argument("--markdown-summary", action="store_true", help="print a GitHub Markdown table")
     parser.add_argument(
         "--strict-symlink",
         action="store_true",
@@ -132,6 +181,8 @@ def main() -> int:
                 ensure_ascii=False,
             )
         )
+    elif args.markdown_summary:
+        _print_markdown(results, args.strict_symlink)
     else:
         _print_table(results)
         print()
