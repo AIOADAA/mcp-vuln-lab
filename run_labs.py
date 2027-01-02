@@ -31,6 +31,10 @@ LABS = [
         "id": "06_untrusted_url_guard",
         "check": Path("labs/06_untrusted_url_guard/check_cases.py"),
     },
+    {
+        "id": "07_url_parser_diff_guard",
+        "check": Path("labs/07_url_parser_diff_guard/check_cases.py"),
+    },
 ]
 
 
@@ -66,7 +70,7 @@ def evaluate_results(results: list[dict], strict_symlink: bool = False) -> tuple
 
     for result in results:
         lab_id = result.get("lab", "unknown")
-        if lab_id == "06_untrusted_url_guard":
+        if result.get("mode") == "defensive-static":
             if result.get("passed") is not True:
                 failures.append(f"{lab_id}: passed != True")
             continue
@@ -107,6 +111,7 @@ def _print_markdown(results: list[dict], strict_symlink: bool) -> None:
             "unauth_proxy": "Unauthenticated proxy dispatch",
             "tool_rugpull_poisoning": "Tool rug-pull poisoning",
             "untrusted_url_guard": "Untrusted output and URL allowlist",
+            "url_parser_diff_guard": "URL parser differential and auth header scoping",
         }.get(name, name.replace("_", " ").capitalize())
         if cve:
             theme += f" (CVE-{cve.replace('_', '-')})"
